@@ -1,0 +1,26 @@
+{
+  "name": "WOLF TAG",
+  "short_name": "WOLF TAG",
+  "description": "腕だけで走れ。音を立てるな。",
+  "lang": "ja",
+  "start_url": "/wolf-tag-kai/?vr=1",
+  "scope": "/wolf-tag-kai/",
+  "display": "standalone",
+  "background_color": "#15181b",
+  "theme_color": "#15181b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "ovr_package_name": "jp.kengo.wolftag.kai"
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "jp.kengo.wolftag.kai",
+      "sha256_cert_fingerprints": ["BB:EB:FE:37:FF:7A:91:9D:E2:C4:BD:CC:E0:A3:46:24:25:AD:CE:BA:67:FB:A8:27:3D:1E:55:98:F4:28:0B:EC"]
+    }
+  }
+]
