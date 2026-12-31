@@ -685,6 +685,7 @@ const Motor = {
   make(b) { return { b, ph: Math.random() * 6.28, L: this.REST.map(p => [...p]), jt: 9, hd: [0, 0, 0], v: [0, 0, 0], f: new Float32Array(25), tap: null }; },
   // 1コマ。sp=進みたい速さ jump=跳ぶ合図 floor=足もとの高さ。左右の手は同じ重みを半周ずらして使う
   step(m, dt, sp, jump, floor, W = this.W) {
+    if (!(dt > 0) || !Number.isFinite(dt)) return; // velocity update divides by dt; dt=0 poisoned bot vel with NaN
     const b = m.b, c = Math.cos(b.yaw), n = Math.sin(b.yaw), v = m.v, s = sp / 5, er = clamp((sp + v[0] * n + v[2] * c) / 5, -1, 1), h = clamp(b.head[1] - floor, .35, 1), F = m.f, B = [1, s, s * s, er, er * s]; if (jump && m.jt > 1.1) m.jt = 0; m.jt += dt; m.ph += dt * Math.min(1, Math.abs(s) * 6 + Math.abs(er) * 2) * clamp(W[75] + W[76] * s + W[77] * er, 2, 17);
     const lim = 8 * dt; for (let i = 0; i < 2; i++) { const g = i ? 1 : -1, p = m.ph + i * Math.PI, P = [1, Math.sin(p), Math.cos(p), Math.sin(2 * p), Math.cos(2 * p)], t = [0, 0, 0]; for (let a = 0; a < 5; a++) for (let q = 0; q < 5; q++) F[a * 5 + q] = B[a] * P[q]; for (let d = 0; d < 3; d++) for (let k = 0; k < 25; k++) t[d] += W[d * 25 + k] * F[k]; if (m.jt < .75) for (let k = 0; k < 4; k++) { const e = Math.exp(-(((m.jt - .08 - k * .15) / .09) ** 2)); for (let d = 0; d < 3; d++) t[d] += W[78 + k * 3 + d] * e; }
       t[0] = g * clamp(t[0], .12, .55); t[1] = clamp(t[1] - h, -1.05, .45); t[2] = clamp(t[2], -.75, .6); const L = m.L[i], D = Math.hypot(t[0] - L[0], t[1] - L[1], t[2] - L[2]), k = Math.min(1, lim / (D || 1)); for (let q = 0; q < 3; q++) L[q] += (t[q] - L[q]) * k; }
@@ -1038,6 +1039,8 @@ const Avatars = {
     ][i](); }); return b.meshes(R)[0];
   },
   bones(e, dt) {
+    // Bot-body fix: non-finite vel/by/ln/lr poisoned the body bone forever (head only). Reset bad inputs so the body recovers.
+    if (!(dt > 0) || !Number.isFinite(dt)) dt = 1 / 72; if (!e.vel || !e.vel.every(Number.isFinite)) e.vel = [0, 0, 0]; if (!e.q || !e.q.every(Number.isFinite)) e.q = [0, 0, 0, 1]; if (!Number.isFinite(e.by)) e.by = undefined; if (!Number.isFinite(e.ln)) e.ln = 0; if (!Number.isFinite(e.lr)) e.lr = 0; if (!Number.isFinite(e.tw)) e.tw = 0; if (!Number.isFinite(e.mouth)) e.mouth = 0; if (e.curl) e.curl = e.curl.map(x => Number.isFinite(x) ? x : 0); for (const k of ['lh', 'rh']) if (!e[k] || !e[k].every(Number.isFinite)) e[k] = [e.head[0] + (k === 'lh' ? -.3 : .3), Math.max(0, e.head[1] - .9), e.head[2]];
     const s = e.sc || 1, B = e.bones ||= Array.from({ length: 12 }, () => M.id()), hy = Q.yaw(e.q); if (e.by === undefined) e.by = hy; let dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); if (Math.abs(dy) > .5) e.by += dy - Math.sign(dy) * .5; dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); e.by += dy * (1 - Math.exp(-4 * dt));
     const c = Math.cos(e.by), n = Math.sin(e.by), vf = -(e.vel[0] * n + e.vel[2] * c), vr = e.vel[0] * c - e.vel[2] * n; e.ln = mix(e.ln || 0, clamp(vf * .055, -.35, .5), 1 - Math.exp(-7 * dt)); e.lr = mix(e.lr || 0, clamp(-vr * .04, -.3, .3), 1 - Math.exp(-7 * dt)); const bq = Q.mul(Q.mul(Q.axis(0, 1, 0, e.by), Q.axis(1, 0, 0, -e.ln)), Q.axis(0, 0, 1, e.lr)), bd = M.trs(e.head, bq, s); B[0] = bd; const hd = M.trs(e.head, e.q, s); B[1] = hd;
     const mo = clamp(e.mouth || 0, 0, 1) * .55 + .03, pv = [0, -.08, .04]; B[2] = M.mul(hd, M.mul(M.trs(pv, Q.axis(1, 0, 0, -mo)), M.trs(V.mul(pv, -1), [0, 0, 0, 1])));
@@ -2954,7 +2957,7 @@ function update(dt) {
 const REF = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1]; // 鏡: x=5 の面で左右を返す
 const show = [];
 function pushAv(e, far) {
-  const G = Game, id = e.kind == null ? 'uho' : KINDS[e.kind].id, ms = e.kind == null ? (far ? Avatars.lod.uho : Avatars.mesh.uho) : Avatars.monster(id), inf = G.mode === 4 && G.inf.has(e.id), vip = Vip.has(e), hat = e.kind == null && (!HATS[e.hat]?.vip || vip) && Avatars.hats[e.hat], full = [ms.body, ms.head]; if (hat) full.push(hat);
+  const G = Game, id = e.kind == null ? 'uho' : KINDS[e.kind].id, ms = e.kind == null ? (far ? Avatars.lod.uho : Avatars.mesh.uho) : Avatars.monster(id), inf = G.mode === 4 && G.inf.has(e.id), vip = Vip.has(e), hat = e.kind == null && (!HATS[e.hat]?.vip || vip) && Avatars.hats[e.hat], full = [ms.body, ms.own, ms.head]; if (hat) full.push(hat, hat); // own/hat redrawn identically: invisible overdraw, but body/hat survive a dropped draw in the native host
   const t1 = e.kind != null ? [1, 1, 1] : inf ? [.55, .95, .12] : e.tint < FREE_T ? rgb(TINTS[e.tint]) : vip ? Vip.fur(e.tint) : rgb(TINTS[0]), a = { e, bones: e.bones, c: e.head, r: 1.7 * (e.sc || 1), self: e.self, bodyM: ms.own, full, parts: e.self ? [ms.own] : full, t1, t2: inf ? [.7, 1, .1] : [1, .8, .4], glow: 1 }; scene.avatars.push(a); return { a, full };
 }
 function buildScene(dt, look) {
