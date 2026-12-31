@@ -2314,17 +2314,17 @@ const Dis = {
           g.cut = e.id; const q = [...p]; q[n] = g.p[n] - Math.sign(hn) * Math.max(.25, Math.abs(a)); G.act('ms', { id: e.id, s, p: q }); } } }
     for (const g of G.area.gates) if (g.t <= 0 || g.t >= 1) g.cut = 0;
     if (Net.isHost) {
-      for (const i of G.items) { if (i.k[1] === '0' && i.by && clock - (i.born || 0) > 1.5 && this.bodyOf(i, .45) && G.ents.get(i.own)?.caught) { G.act('mv', { id: i.own, p: this.bodyOf(i, .45).p.slice(0, 3) }); break; } } for (const i of G.items) { const o = this.partOf(i), by = i.by && G.ents.get(i.by); if (!o || o.p < 2 || !by || G.isMon(by) || clock - (i.born || 0) < 1.5) continue; const t = this.stumpNear(i.p, .3); if (t) { G.act('mr', { id: t.e.id, bit: t.bit, c: o.c, i: i.id }); break; } }
+      for (const i of G.items) { if (i.k[1] === '0' && i.by && clock - (i.born || 0) > 1.5 && this.bodyOf(i, .45) && G.ents.get(i.own)?.caught) { G.act('mv', { id: i.own, p: this.bodyOf(i, .45).p.slice(0, 3) }); break; } } for (const i of G.items) { const o = this.partOf(i), by = i.by && G.ents.get(i.by); if (!o || o.p < 2 || !by || clock - (i.born || 0) < 1.5) continue; const t = this.stumpNear(i.p, .45); if (t) { G.act('mr', { id: t.e.id, bit: t.bit, c: o.c, i: i.id }); break; } }
       if ((this.t += dt) > 2) { this.t = 0; const l = G.players().filter(e => e.lost || e.arm || e.nojaw || e.belly).map(e => [e.id, ...this.pack(e)]); if (l.length && Net.ok() && Net.ids.size > 1) Net.send({ t: 'a', k: 'msync', a: { l } }); }
     }
-    this.buttons();
+    this.tryAttach(); this.buttons();
   },
   bodyOf(i, r) { return i.own == null ? null : Game.items.find(t => t.own === i.own && (t.k[1] === '1' || t.k[1] === '4') && V.dist(t.p, i.p) < r); },
   // 自分で腕をもぐ
   selfTear(s) { const G = Game, m = G.me; G.act('ms', { id: m.id, s, p: V.mad(s ? m.rh : m.lh, Q.rot(m.q, [0, 0, -1]), .25) }); this.menu = false; },
   armsFlat(i) { const l = (Game.me.lost || 0) & 3; return l === 3 ? { x: 0, y: 0 } : l ? { ...i, x: i.x * .45, y: i.y * .45 } : i; },
   armsVR(hands, head) { const l = Game.me.lost || 0; return l & 3 ? hands.map((h, n) => l & (n ? 2 : 1) ? (Array.isArray(h) ? [...head] : { ...h, p: [...head] }) : h) : hands; },
-  stumpNear(p, r) { let best = null; for (const e of Game.players()) { if (e.kind != null || e.caught || !e.lost) continue; for (const bit of [1, 2]) if (e.lost & bit) { const d = V.dist(p, this.joint(e, bit === 1 ? 2 : 3)); if (d < r) { r = d; best = { e, bit }; } } } return best; },
+  stumpNear(p, r) { let best = null; for (const e of Game.players()) { if (e.caught || !e.lost) continue; /* monster-form targets can reattach too */ for (const bit of [1, 2]) if (e.lost & bit) { const d = V.dist(p, this.joint(e, bit === 1 ? 2 : 3)); if (d < r) { r = d; best = { e, bit }; } } } return best; },
   target(p, r) { let best = null; for (const e of Game.players()) { if (e === Game.me || !this.grabbable(e)) continue; const y = clamp(p[1], e.head[1] - .6, e.head[1] + .1), d = Math.hypot(p[0] - e.head[0], p[1] - y, p[2] - e.head[2]); if (d < r) { r = d; best = e; } } return best; },
   canHunt() { const G = Game, m = G.me; return G.isMon(m) && !m.caught && !(G.freeze > 0) && !(G.mode === 2 && (G.phase !== 'play' || G.t >= 120)); },
   // 画面操作: 目の前の猿を持ち上げる。戻り値 true なら、ふだんの操作はしない
@@ -2347,8 +2347,10 @@ const Dis = {
   tear(part) { const G = Game, v = this.victimOf(G.me.id); if (!v || this.pull.has(v.id) || (v.lost & PART_BIT[part])) return; const h = 1 - this.held.get(v.id).h; if (G.held(h)) G.release(h); G.act('mp', { id: v.id, part, h, auto: 1 }); },
   drop() { const G = Game, v = this.victimOf(G.me.id); if (v) G.act('md', { id: v.id }); for (const h of [0, 1]) G.release(h); },
   // くっつけ先(手に腕を持っているとき、2m以内)
-  attachable() { const G = Game, m = G.me; if (G.isMon(m) || m.caught) return null; for (const h of [0, 1]) { const i = G.held(h), o = i && this.partOf(i); if (!o || o.p < 2) continue; const f = V.mad(m.head, Q.rot(m.q, [0, 0, -1]), .8); let best = null, bd = 2.2; for (const e of G.players()) { if (e.kind != null || e.caught || !e.lost) continue; const d = V.dist(e.head, m.head); if (d > 2.2) continue; const bit = e.lost & (o.p === 2 ? 1 : 2) || e.lost & 3; if (!bit) continue; const s = e === m ? 1.5 : V.dist(e.head, f); if (s < bd) { bd = s; best = { e, bit: bit & 1 ? 1 : 2, i, c: o.c }; } } if (best) return best; } return null; },
+  attachable() { const G = Game, m = G.me; if (m.caught) return null; /* monster holder can reattach too */ for (const h of [0, 1]) { const i = G.held(h), o = i && this.partOf(i); if (!o || o.p < 2) continue; const f = V.mad(m.head, Q.rot(m.q, [0, 0, -1]), .8); let best = null, bd = 2.2; for (const e of G.players()) { if (e.caught || !e.lost) continue; const d = V.dist(e.head, m.head); if (d > 2.2) continue; const bit = e.lost & (o.p === 2 ? 1 : 2) || e.lost & 3; if (!bit) continue; const s = e === m ? 1.5 : V.dist(e.head, f); if (s < bd) { bd = s; best = { e, bit: bit & 1 ? 1 : 2, i, c: o.c }; } } if (best) return best; } return null; },
   attach() { const t = this.attachable(); if (t) Game.act('mr', { id: t.e.id, bit: t.bit, c: t.c, i: t.i.id }); },
+  // Holder-side reattach request: VR had only the host auto-check, so a guest holding an arm near a stump could fail to reattach. Host still validates in mr.
+  tryAttach() { const G = Game, m = G.me; if (!m || m.caught || Rep.play || this.atT > clock) return; for (const h of [0, 1]) { const i = G.held(h), o = i && this.partOf(i); if (!o || o.p < 2 || clock - (i.born || 0) < 1.5) continue; const t = this.stumpNear(i.p, .45); if (t) { this.atT = clock + .5; G.act('mr', { id: t.e.id, bit: t.bit, c: o.c, i: i.id }); return; } } },
   buttons() {
     const G = Game, L = []; if (started && !Menu.open && !inXR()) { const v = this.victimOf(G.me.id); if (v) { if (!(v.lost & 4)) L.push(['1 頭を取る', () => this.tear(0)]); if (!(v.lost & 1)) L.push(['2 左腕', () => this.tear(2)]); if (!(v.lost & 2)) L.push(['3 右腕', () => this.tear(3)]); L.push(['4 放す', () => this.drop()]); } else { if (this.attachable()) L.push(['F くっつける', () => this.attach()]); const hi = [0, 1].map(h => G.held(h)).find(i => i?.k[1] === '0'); if (hi && G.ents.get(hi.own)?.caught && G.items.some(t => t.own === hi.own && '14'.includes(t.k[1]) && V.dist(t.p, G.me.head) < 2.5)) L.push(['復活させる', () => G.act('mr', { id: hi.own, bit: 4, i: hi.id })]);
  if ([0, 1].some(h => G.held(h)?.k[0] === '~')) L.push(['4 放す', () => this.drop()]); } } this.panel(L);
@@ -2423,7 +2425,7 @@ ITEMS.knife = { n: 'ナイフ', v: 0 }; ITEMS['!jaw'] = { n: '顎', v: 0 }; ITEM
     if (!e || e.kind != null || e.caught) return; const monster = m && G.isMon(m), holder = this.held.get(e.id)?.by === from;
     if (k === 'mw') { if (!holder || !Array.isArray(a.v) || !a.v.every(Number.isFinite)) return; this.held.delete(e.id); this.pull.delete(e.id); this.fly.set(e.id, { v: V.len(a.v) > 14 ? V.mul(a.v, 14 / V.len(a.v)) : a.v.slice(0, 3), t: 0, by: from }); Sound.roar(m.kind ?? 0, m.head); }
     else if (k === 'mx') { if ((from !== e.id && !host) || !this.fly.has(e.id)) return; const by = this.fly.get(e.id).by; this.fly.delete(e.id); if (by === G.me.id) G.gain(6, 6); this.blood(e.head, 30); Sound.bang(e.head); if (Net.isHost) G.act('caught', { id: e.id, m: by }); }
-    else if (k === 'mk') { if (!monster || this.held.has(e.id) || down(e) || e.freeze || e.safe > 0 || !(e.id >= 200 || e.pu) || V.dist(m.head, e.head) > 4.5) return; e.down = clock + 4; Sound.bang(e.head); this.blood(e.head, 4); if (e === G.me) G.say('殴り倒された！', 2); }
+    else if (k === 'mk') { if (!monster || this.held.has(e.id) || down(e) || e.freeze || e.safe > 0 || V.dist(m.head, e.head) > 4.5) return; /* monster knockdown is not Punch-Menu opt-in: players punchable like bots */ e.down = clock + 4; Sound.bang(e.head); this.blood(e.head, 4); if (e === G.me) G.say('殴り倒された！', 2); }
     else if (k === 'mj') { if (!holder || e.nojaw) return; e.nojaw = 1; const p = V.add(e.head, [0, -.08, 0]); this.blood(p, 25); Sound.rip([...p], -1, e.tint | 0, .7); if (Net.isHost) G.put('!jaw', p, { born: clock, v: [Math.random() - .5, 1, Math.random() - .5] }); }
     else if (k === 'mo') { if (a.take) { if (!e.belly || e.gutOut) return; e.gutOut = 1; if (Net.isHost && m) G.put('!gut', V.add(e.head, [0, -.35, 0]), { born: clock, by: from, h: a.h ? 1 : 0 }); } else { if (!holder || e.belly) return; e.belly = 1; } const p = V.add(e.head, [0, -.38, 0]); this.blood(p, 30); Sound.splat(p, 8); }
   };
@@ -2442,14 +2444,14 @@ ITEMS.knife = { n: 'ナイフ', v: 0 }; ITEMS['!jaw'] = { n: '顎', v: 0 }; ITEM
   Dis.xr = function (h, g) {
     const G = Game, m = G.me, v = this.victimOf(m.id, h); if (v && !g && V.len(this.hv) > 2.5) { this.throwIt(V.mul(this.hv, 2.5)); return true; }
     const p = h ? m.rh : m.lh, now = performance.now(), last = this.xp?.[h], ms = Math.max(5, now - (this.xt?.[h] || 0)); (this.xp ||= [])[h] = V.sub(p, m.head); (this.xt ||= [])[h] = now; if (v == null && this.victimOf(m.id, 1 - h) && this.open(h, g, p)) return true;
-    if (!v && g && last && this.canHunt() && ms < 100 && V.dist(last, this.xp[h]) / ms > .0032 && !(this.kt > clock)) { const t = this.target(p, .45); if (t && !down(t) && (t.id >= 200 || t.pu)) { this.kt = clock + .7; XR.buzz(h, 1, 140); G.act('mk', { id: t.id }); return true; } }
+    if (!v && g && last && this.canHunt() && ms < 100 && V.dist(last, this.xp[h]) / ms > .0032 && !(this.kt > clock)) { const t = this.target(p, .45); if (t && !down(t)) { this.kt = clock + .7; XR.buzz(h, 1, 140); G.act('mk', { id: t.id }); return true; } }
     return xr.call(this, h, g);
   };
   // ボタンを足す
   Dis.buttons = function () { const G = Game, m = G.me; this.extra = [];
     if (started && !Menu.open && !inXR() && !m.caught) { const v = this.victimOf(m.id);
       if (v) { this.extra.push(['投げる', () => this.throwIt()]); if (!v.nojaw && !(v.lost & 4)) this.extra.push(['顎を取る', () => G.act('mj', { id: v.id })]); if (!v.belly) this.extra.push(['腹を裂く', () => G.act('mo', { id: v.id })]); }
-      else if (G.isMon(m) && this.canHunt()) { const t = this.target(V.mad(m.head, Q.rot(m.q, [0, 0, -1]), 1), 1.3); if (t && !down(t) && (t.id >= 200 || t.pu)) this.extra.push(['殴る', () => G.act('mk', { id: t.id })]); }
+      else if (G.isMon(m) && this.canHunt()) { const t = this.target(V.mad(m.head, Q.rot(m.q, [0, 0, -1]), 1), 1.3); if (t && !down(t)) this.extra.push(['殴る', () => G.act('mk', { id: t.id })]); }
       const o = G.players().find(e => e.belly && !e.gutOut && !e.caught && V.dist(e.head, m.head) < 2.2), hh = [1, 0].find(h => !G.held(h) && !(m.lost & (h ? 2 : 1)) && this.victimOf(m.id, h) == null);
       if (o && hh !== undefined) this.extra.push(['腸を取る', () => G.act('mo', { id: o.id, take: 1, h: hh })]);
       if ([0, 1].some(h => ['knife', '!jaw', '!gut'].includes(G.held(h)?.k))) this.extra.push(['置く', () => this.drop()]);
@@ -2812,7 +2814,7 @@ const Veil = {
   };
   // 人狼中のゲストの出来事は、主あてのお願いだけ。ほかの種類は送らない(だれの手かが分かってしまうため)
   Net.send = function (o) { if (Veil.guest && o.t === 'a') { if (!/^jq/.test(o.k)) return; o = { ...o, to: this.host }; } return send.call(this, o); };
-  const OK = new Set(['caught', 'end', 'warn', 'kick', 'slay', 'rain', 'evmon', 'evend', 'gate']);
+  const OK = new Set(['caught', 'end', 'warn', 'kick', 'slay', 'rain', 'evmon', 'evend', 'gate', 'mr']); /* mr: arm reattach must work in werewolf play too */
   Game.act = function (k, a = {}) { if (this.mode === J.M && this.phase === 'play' && !/^j/.test(k) && !OK.has(k)) return; if (Veil.chief && k === 'caught') { const e = this.ents.get(a.id); if (e) a = { ...a, ps: [e.head, e.q].map(v => v.map(x => Math.round(x * 100) / 100)) }; } return act.call(this, k, a); };
   Game.enter = function (m) { Veil.reset(); return enter.call(this, m); };
   // 終わったら、ふつうの通信にもどす
