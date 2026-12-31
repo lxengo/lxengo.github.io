@@ -2245,7 +2245,7 @@ const XR = {
       if (!p && s.gripSpace) { p = f.getPose(s.gripSpace, this.space); off = [0, 0, -.04]; } // 手として報告されるコントローラーは関節が取れないことがある
       if (!p && s.targetRaySpace) p = f.getPose(s.targetRaySpace, this.space);
       if (p) { seen[i] = true; this.lost[i] = 0; this.handQ[i] = v4(p.transform.orientation); this.handsL[i] = V.add(v3(p.transform.position), Q.rot(this.handQ[i], off)); }
-      if (g) { const val = k => g.buttons[k]?.value || (g.buttons[k]?.pressed ? 1 : 0); if (g.buttons.length > 2 || !s.hand) cu = Math.max(cu, val(0), val(1)); if (g.buttons[4]?.pressed || (i === 0 && g.buttons[7]?.pressed)) btn = true; if (g.buttons[5]?.pressed) rec = true; if (i === 1) sx = g.axes[2] ?? g.axes[0] ?? 0; else { this.lx = g.axes[2] ?? 0; this.ly = g.axes[3] ?? 0; } }
+      if (g) { const val = k => g.buttons[k]?.value || (g.buttons[k]?.pressed ? 1 : 0); if (g.buttons.length > 2 || !s.hand) cu = Math.max(cu, val(0), val(1)); if (i === 0 && g.buttons[7]?.pressed) btn = true; if (g.buttons[5]?.pressed) rec = true; if (i === 1) sx = g.axes[2] ?? g.axes[0] ?? 0; else { this.lx = g.axes[2] ?? 0; this.ly = g.axes[3] ?? 0; } }
       this.curl[i] = cu; this.grip[i] = this.grip[i] ? cu > .35 : cu > .6;
     }
     // 見失った手は胸の前に戻す(古い位置に残すと地面をつかんだままになる)
