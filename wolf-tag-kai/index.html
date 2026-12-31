@@ -640,8 +640,8 @@ class Body {
     for (let i = 0; i < 2; i++) if (C[i]) { const { t, e } = C[i], h = this.hands[i], base = h.touch ? h.pos : e.p, d = V.sub(t, base), tan = V.mad(d, e.n, -V.dot(d, e.n)), sl = SLIP[e.s] * pinch; let p = V.mad(base, tan, sl); if (h.touch) p = this.c.move(base, V.sub(p, base), HAND_R); C[i].p = p; let q = V.sub(p, t); if (Math.abs(e.n[1]) < .5) { const k = V.dot(q, e.n); q = V.mad(q, e.n, -clamp(k, 0, .05)); } // 壁は5cmまで押し付けても体が離れない(登りやすさ)
       push = V.add(push, q); m++; h.n = V.norm(V.lerp(h.n, e.n, .35)); h.s = e.s; }
     // 2) 体を動かす。手が付いている間は重力を受けない
-    let got; this.settle = Math.max(0, (this.settle || 0) - dt); const rough = m && (this.settle > 0 || V.len(push) / m > 11 * dt);
-    if (m) { got = this.shift(V.mul(push, 1 / m)); this.vel = [0, 0, 0]; if (rough) { this.hist = []; got = [0, 0, 0]; } }
+    let got; this.settle = Math.max(0, (this.settle || 0) - dt);
+    if (m) { let pv = V.mul(push, 1 / m); const pl = V.len(pv), cap = 14 * dt; if (pl > cap) pv = V.mul(pv, cap / pl); got = this.shift(pv); this.vel = [0, 0, 0]; if (this.settle > 0) { this.hist = []; got = [0, 0, 0]; } }
     else { if (this.fly) this.vel = [...this.fly]; this.air(dt); got = this.shift(V.mul(this.vel, dt)); if (this.ground) { const f = Math.exp(-(this.gs === SURF.slick ? .25 : 4.5) * dt); this.vel[0] *= f; this.vel[2] *= f; } }
     // 3) 直近0.08秒の平均速度を、離した瞬間の勢いにする
     this.hist.push({ v: V.mul(got, 1 / dt), dt }); let T = 0; for (const h of this.hist) T += h.dt; while (T > .085 && this.hist.length > 2) T -= this.hist.shift().dt;
