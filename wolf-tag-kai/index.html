@@ -12,8 +12,22 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
-  var gate = new URLSearchParams(location.search).get('vr') === '1' || typeof window.getDigitalGoodsService !== 'undefined';
+  var gate = new URLSearchParams(location.search).get('vr') === '1';
   if (!gate) return;
+  // Grab the XR session immediately, while the app-icon tap still counts as
+  // user activation; the game's own requestSession call reuses this promise.
+  if (navigator.xr && navigator.xr.requestSession) {
+    var origReq = navigator.xr.requestSession.bind(navigator.xr), xrReq = null;
+    navigator.xr.requestSession = function (mode, opts) {
+      if (!xrReq) {
+        xrReq = origReq(mode, opts);
+        xrReq.then(function (sess) { sess.addEventListener('end', function () { xrReq = null; }); },
+                   function () { xrReq = null; });
+      }
+      return xrReq;
+    };
+    navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] }).catch(function () {});
+  }
   var style = document.createElement('style');
   style.id = 'kai-auto-vr';
   style.textContent = '#title{display:none!important}';
