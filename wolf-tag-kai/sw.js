@@ -1,5 +1,5 @@
 /* WOLF TAG KAI shell cache. Bump CACHE on every game update. */
-const CACHE = 'wolf-tag-kai-2.6.0-v12';
+const CACHE = 'wolf-tag-kai-2.6.0-v13';
 const SHELL = ['./?vr=1', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
