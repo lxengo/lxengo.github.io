@@ -111,9 +111,10 @@ button:hover:not(:disabled){filter:brightness(1.18)}button:active:not(:disabled)
         <button id="play">画面で遊ぶ</button>
         <button id="mp4" class="sec" hidden>動画(MP4)にする</button>
         <label class="mic"><input type="checkbox" id="mic"> ボイスチャットを使う（声は怪物にも聞こえます）</label>
+        <p id="why" class="small" hidden></p>
         <p id="novr" class="small" hidden>VRゴーグルのブラウザーで開くと、VRで遊べます。</p>
         <p id="err" class="small" role="alert"></p>
-        <p class="small">怖い怪物と流血の表現があります（せっていで消せます）。版 2.9.1</p>
+        <p class="small">怖い怪物と流血の表現があります（せっていで消せます）。版 3.0.2</p>
       </div>
     </div>
   </section>
@@ -260,7 +261,7 @@ const PASS = { n: 300000, s: '23474cd0833a11da4095c074c8518029', l: 'pNRbS/X/FkC
 const SKVS = skin => `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aT; layout(location=4) in uvec4 aB;
-uniform mat4 uVP; ${skin ? 'uniform mat4 uB[12];' : 'uniform mat4 uM;'}
+uniform mat4 uVP; ${skin ? 'uniform mat4 uB[24];' : 'uniform mat4 uM;'}
 out vec3 vW,vN; out float vK; out vec4 vC; out vec2 vT; flat out int vL;
 void main(){
   ${skin ? 'float k=float(aB.w)/255.; mat4 m=uB[aB.y]*k+uB[aB.z]*(1.-k);' : 'mat4 m=uM;'}
@@ -304,7 +305,7 @@ class Renderer {
     this.qv = gl.createVertexArray(); gl.bindVertexArray(this.qv); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.MAXP = 900; this.pd = new Float32Array(this.MAXP * 9); this.partN = 0; this.pb = gl.createBuffer(); this.pv = gl.createVertexArray(); gl.bindVertexArray(this.pv); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); gl.bufferData(gl.ARRAY_BUFFER, this.pd.byteLength, gl.DYNAMIC_DRAW); for (const [l, n, o] of [[1, 4, 0], [2, 4, 16], [3, 1, 32]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null);
-    gl.enable(gl.DEPTH_TEST); this.id = M.id(); this.bb = new Float32Array(192); this.pts = new Float32Array(16); this.pcs = new Float32Array(12);
+    gl.enable(gl.DEPTH_TEST); this.id = M.id(); this.bb = new Float32Array(384); this.pts = new Float32Array(16); this.pcs = new Float32Array(12);
   }
   setTextures(data, S, n) { const gl = this.gl, t = this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(S) + 1, gl.RGBA8, S, S, n); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, S, S, n, gl.RGBA, gl.UNSIGNED_BYTE, data); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D_ARRAY, x.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
   mesh(buf) { const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); const A = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, 32, o); }; A(0, 3, gl.FLOAT, false, 0); A(1, 4, gl.BYTE, true, 12); A(2, 4, gl.UNSIGNED_BYTE, true, 16); A(3, 2, gl.FLOAT, false, 20); gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 4, gl.UNSIGNED_BYTE, 32, 28); gl.bindVertexArray(null); return { v, b, n: buf.byteLength / 32 }; }
@@ -323,7 +324,7 @@ class Renderer {
     const use = q => { const u = q.u; gl.useProgram(q.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uG0, 1); gl.uniform1i(u.uG1, 2); gl.uniform3fv(u.uGo, E.grid.o); gl.uniform3fv(u.uGs, E.grid.s); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uFog, E.fog); gl.uniform1f(u.uFd, E.fd); gl.uniform3fv(u.uLp, S.lamp.p); gl.uniform3fv(u.uLd, S.lamp.d); gl.uniform3fv(u.uLc, S.lamp.c); gl.uniform4fv(u.uPt, this.pts); gl.uniform3fv(u.uPc, this.pcs); gl.uniform1f(u.uDim, S.dim ?? 1); gl.uniform1f(u.uRim, 0); gl.uniform1f(u.uNo, this.quiet ? 0 : 1 / 170); gl.uniform1f(u.uGl, 1); gl.uniform3f(u.uT1, 1, 1, 1); gl.uniform3f(u.uT2, 1, .8, .4); return u; };
     let u = use(this.P[0]), n = 0; gl.uniformMatrix4fv(u.uM, false, this.id); for (const m of S.meshes) if (see(m.c, m.r)) { gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); n += m.n; }
     for (const d of S.dyn) { const c = [d.m[12], d.m[13], d.m[14]]; if (!see(c, d.r || 1.5)) continue; gl.uniformMatrix4fv(u.uM, false, d.m); gl.uniform3fv(u.uT1, d.t1 || [1, 1, 1]); gl.uniform3fv(u.uT2, d.t2 || [1, .8, .4]); gl.uniform1f(u.uGl, d.glow ?? 1); gl.bindVertexArray(d.mesh.v); gl.drawArrays(gl.TRIANGLES, 0, d.mesh.n); n += d.mesh.n; }
-    u = use(this.P[1]); gl.uniform1f(u.uRim, 1.1); for (const a of S.avatars) { if (!a.self && !see(a.c, a.r || 1.6)) continue; for (let i = 0; i < 12; i++) this.bb.set(a.bones[i], i * 16); gl.uniformMatrix4fv(u.uB, false, this.bb); gl.uniform3fv(u.uT1, a.t1); gl.uniform3fv(u.uT2, a.t2); gl.uniform1f(u.uGl, a.glow); for (const m of a.parts) { gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); n += m.n; } }
+    u = use(this.P[1]); gl.uniform1f(u.uRim, 1.1); for (const a of S.avatars) { if (!a.self && !see(a.c, a.r || 1.6)) continue; for (let i = 0; i < 24; i++) this.bb.set(a.bones[i] || this.id, i * 16); gl.uniformMatrix4fv(u.uB, false, this.bb); gl.uniform3fv(u.uT1, a.t1); gl.uniform3fv(u.uT2, a.t2); gl.uniform1f(u.uGl, a.glow); for (const m of a.parts) { gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); n += m.n; } }
     if (S.after) S.after(vp, eye); this.tris = n / 3;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const panel = l => { gl.useProgram(this.qp.p); gl.uniformMatrix4fv(this.qp.u.uVP, false, vp); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.qp.u.uT, 0); gl.bindVertexArray(this.qv); for (const p of l) { gl.bindTexture(gl.TEXTURE_2D, p.tex); gl.uniformMatrix4fv(this.qp.u.uM, false, p.m); gl.uniform1f(this.qp.u.uA, p.a ?? 1); gl.uniform2f(this.qp.u.uUV, p.uv?.[0] || 0, p.uv?.[1] || 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } };
     panel(S.panels.filter(p => !p.over));
@@ -466,6 +467,19 @@ const L1 = .34, L2 = .36; // 上腕・前腕の長さ(基準)
 function clayArm(s, S, out) {
   const F = { c: S.fur ?? TINT, tx: S.ftx || 'fur' }, H = { c: S.hand ?? 0x4a4048, tx: S.htx || 'skin', sc: 5 }, t = S.thin || 1, w = -L1 - L2, L = [];
   L.push(cap([0, .02, 0], [0, -L1, .01], .078 * t, .054 * t, F), ell([s * .012, -.05, 0], [.088 * t, .10 * t, .085 * t], F), cap([0, -L1, .01], [0, w + .03, 0], .057 * t, .043 * t, F), ell([0, -L1 - .13, .008], [.066 * t, .13, .062 * t], F));
+  if (S.digits) {
+    const base = s < 0 ? 12 : 15, b = s < 0 ? 4 : 8, P = { c: 0x6e6353, tx: 'skin', sc: 5, paint: 1 };
+    L.push(ell([0, w - .045, 0], [.052, .064, .028], { ...F, k: .022 }));
+    for (const [x, len] of [[s * .022, .118], [-s * .027, .105]]) L.push(cap([x, w - .085, -.002], [x * 1.35, w - .085 - len, -.01], .020, .017, { ...F, k: .01 }));
+    L.push(cap([s * .035, w - .025, -.006], [s * .095, w - .095, -.028], .024, .019, { ...F, k: .016 }));
+    L.push(ell([0, w - .07, -.034], [.046, .062, .024], P), cap([s * .022, w - .09, -.026], [s * .03, w - .19, -.032], .017, .014, P), cap([-s * .027, w - .09, -.026], [-s * .036, w - .18, -.032], .017, .014, P), cap([s * .045, w - .035, -.03], [s * .095, w - .09, -.05], .02, .016, P));
+    const segs = [[[s * .035, w - .025, -.006], [s * .095, w - .095, -.028]], [[s * .022, w - .085, -.002], [s * .030, w - .203, -.01]], [[-s * .027, w - .085, -.002], [-s * .036, w - .19, -.01]]];
+    const skin = p => { const y = p[1]; if (y > -L1 - .05) { const k = sstep(-L1 - .05, -L1 + .05, y); return [b, b + 1, k]; } if (y > w - .02) { const k = sstep(w - .03, w + .04, y); return [b + 1, b + 2, k]; }
+      let n = -1, bd = .034, bt = 0; segs.forEach(([A, B], m) => { const d = V.sub(B, A), t = V.dot(V.sub(p, A), d) / V.dot(d, d), q = V.mad(A, d, clamp(t, 0, 1)), l = V.dist(p, q); if (l < bd && t > (m ? -.08 : .2)) { bd = l; n = m; bt = t; } });
+      if (n < 0) return [b + 2, b + 2, 1]; return bt < .3 ? [b + 2, base + n, sstep(m0(n), m0(n) + .22, bt)] : [base + n, base + 6 + n, sstep(.42, .58, bt)]; };
+    const m0 = n => n ? -.08 : .2;
+    return Clay.mesh(L, .009, skin, out);
+  }
   L.push(ell([0, w - .045, 0], [.050, .062, .027], { ...H, k: .022 }));
   const fl = S.claw ? .115 : .068, fr = S.claw ? .013 : .0175; for (const [x, l, sp] of [[-.036, .9, -.012], [0, 1, 0], [.036, .92, .012]]) { L.push(cap([x, w - .085, -.002], [x + sp, w - .10 - fl * l, -.012], fr, fr * .92, { ...H, k: .012 })); if (S.claw) L.push(cap([x + sp, w - .10 - fl * l, -.012], [x + sp * 1.5, w - .15 - fl * l, -.034], .010, .003, { c: 0xd8cdb8, tx: 'plain', k: .006 })); }
   L.push(cap([s * .040, w - .03, -.006], [s * .078, w - .075, -.026], .018, .0155, { ...H, k: .015 })); if (S.claw) L.push(cap([s * .078, w - .075, -.026], [s * .092, w - .13, -.045], .011, .003, { c: 0xd8cdb8, tx: 'plain', k: .006 }));
@@ -488,7 +502,7 @@ const Models = {
     b.ell(0, -.085, -.055, .058, .024, .066, { c: 0x2a0d12, tx: 'flesh', seg: 10, rows: 6, smooth: 1, bone: 1 }); for (let i = 0; i < 6; i++) b.box((i - 2.5) * .0155, -.0955 + Math.abs(i - 2.5) * .001, -.147 + Math.abs(i - 2.5) * .005, .012, .016, .010, { c: 0xe9dfca, bone: 1 });
     // 額のライト
     b.tube([[-.118, .062, .02], [-.10, .076, -.07], [0, .092, -.112], [.10, .076, -.07], [.118, .062, .02]], .010, 6, { c: 0x2b2b30, tx: 'cloth', bone: 1 }); b.tube([[0, .094, -.105], [0, .096, -.145]], [.028, .033], 12, { c: 0xd8a21c, tx: 'metal', bone: 1 }); b.ell(0, .096, -.143, .027, .027, .010, { c: 0xfff3cc, emis: 1, seg: 10, rows: 6, bone: 1 }); for (const B of b.buckets.values()) out.push(...B.v);
-    for (const s of [-1, 1]) clayArm(s, {}, out); return out;
+    for (const s of [-1, 1]) clayArm(s, { digits: 1 }, out); return out;
   },
   // 怪物。すべて同じ骨組みを使い、頭と体の作りを変える
   // ミミクイ: 目がなく、巨大な耳で音を追う
@@ -1015,10 +1029,11 @@ Areas.mine = R => {
 function qBasis(x, y, z) { const t = x[0] + y[1] + z[2]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; } else if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; } else if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; } else { const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; } return q; }
 // 指の向きfと手の甲の向きbから手の姿勢
 function handQ(f, b) { const y = V.mul(V.norm(f), -1), z = V.norm(V.mad(b, y, -V.dot(b, y))); return qBasis(V.cross(y, z), y, z); }
+const fingers = (e, i) => (e === Game.me && inXR() ? XR.fm?.[i] : e.fm?.[i]) ?? ((e.curl?.[i] || 0) > .3 ? 7 : 0);
 const Avatars = {
   mesh: {}, hats: [], lod: {},
   init(R, step) {
-    const make = (id, q) => { Clay.q = q; const v = Models[id](), H = [], B = []; for (let i = 0; i < v.length; i += 48) { const h = v[i + 13] === 1 && v[i + 15] === 255 || v[i + 13] === 2; (h ? H : B).push(i); } const cut = L => { const o = new Array(L.length * 48); let k = 0; for (const i of L) for (let j = 0; j < 48; j++) o[k++] = v[i + j]; return R.mesh(Builder.pack(o).buf); }; return { gib: q === 1.55 ? null : Gore.cut(R, v), head: cut(H), body: cut(B), own: cut(B.filter(i => v[i + 13] >= 4 || [1, 17, 33].every(k => v[i + k] < -.40))), arm: q === 1.55 || id === 'uho' ? [cut(B.filter(i => v[i + 13] >= 4 && v[i + 13] < 8)), cut(B.filter(i => v[i + 13] >= 8))] : null }; };
+    const make = (id, q) => { Clay.q = q; const v = Models[id](), H = [], B = []; for (let i = 0; i < v.length; i += 48) { const h = v[i + 13] === 1 && v[i + 15] === 255 || v[i + 13] === 2; (h ? H : B).push(i); } const cut = L => { const o = new Array(L.length * 48); let k = 0; for (const i of L) for (let j = 0; j < 48; j++) o[k++] = v[i + j]; return R.mesh(Builder.pack(o).buf); }; return { gib: q === 1.55 ? null : Gore.cut(R, v), head: cut(H), body: cut(B), own: cut(B.filter(i => v[i + 13] >= 4 || [1, 17, 33].every(k => v[i + k] < -.40))), arm: q === 1.55 || id === 'uho' ? [cut(B.filter(i => v[i + 13] >= 4 && v[i + 13] < 8 || v[i + 13] >= 12 && (v[i + 13] - 12) % 6 < 3)), cut(B.filter(i => v[i + 13] >= 8 && v[i + 13] < 12 || v[i + 13] >= 12 && (v[i + 13] - 12) % 6 >= 3))] : null }; };
     this.make = make; this.mesh.uho = make('uho', 1.55); this.lod.uho = make('uho', 2.6); this.mesh.uho.gib = this.lod.uho.gib; this.hats = HATS.map((_, i) => i ? this.hat(R, i) : null);
   },
   monster(id) { id = id === 'chibi' ? 'mimi' : id; return this.mesh[id] ||= this.make(id, 1.9); },
@@ -1041,7 +1056,7 @@ const Avatars = {
   bones(e, dt) {
     // Bot-body fix: non-finite vel/by/ln/lr poisoned the body bone forever (head only). Reset bad inputs so the body recovers.
     if (!(dt > 0) || !Number.isFinite(dt)) dt = 1 / 72; if (!e.vel || !e.vel.every(Number.isFinite)) e.vel = [0, 0, 0]; if (!e.q || !e.q.every(Number.isFinite)) e.q = [0, 0, 0, 1]; if (!Number.isFinite(e.by)) e.by = undefined; if (!Number.isFinite(e.ln)) e.ln = 0; if (!Number.isFinite(e.lr)) e.lr = 0; if (!Number.isFinite(e.tw)) e.tw = 0; if (!Number.isFinite(e.mouth)) e.mouth = 0; if (e.curl) e.curl = e.curl.map(x => Number.isFinite(x) ? x : 0); for (const k of ['lh', 'rh']) if (!e[k] || !e[k].every(Number.isFinite)) e[k] = [e.head[0] + (k === 'lh' ? -.3 : .3), Math.max(0, e.head[1] - .9), e.head[2]];
-    const s = e.sc || 1, B = e.bones ||= Array.from({ length: 12 }, () => M.id()), hy = Q.yaw(e.q); if (e.by === undefined) e.by = hy; let dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); if (Math.abs(dy) > .5) e.by += dy - Math.sign(dy) * .5; dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); e.by += dy * (1 - Math.exp(-4 * dt));
+    const s = e.sc || 1, B = e.bones ||= Array.from({ length: 24 }, () => M.id()), hy = Q.yaw(e.q); if (e.by === undefined) e.by = hy; let dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); if (Math.abs(dy) > .5) e.by += dy - Math.sign(dy) * .5; dy = Math.atan2(Math.sin(hy - e.by), Math.cos(hy - e.by)); e.by += dy * (1 - Math.exp(-4 * dt));
     const c = Math.cos(e.by), n = Math.sin(e.by), vf = -(e.vel[0] * n + e.vel[2] * c), vr = e.vel[0] * c - e.vel[2] * n; e.ln = mix(e.ln || 0, clamp(vf * .055, -.35, .5), 1 - Math.exp(-7 * dt)); e.lr = mix(e.lr || 0, clamp(-vr * .04, -.3, .3), 1 - Math.exp(-7 * dt)); const bq = Q.mul(Q.mul(Q.axis(0, 1, 0, e.by), Q.axis(1, 0, 0, -e.ln)), Q.axis(0, 0, 1, e.lr)), bd = M.trs(e.head, bq, s); B[0] = bd; const hd = M.trs(e.head, e.q, s); B[1] = hd;
     const mo = clamp(e.mouth || 0, 0, 1) * .55 + .03, pv = [0, -.08, .04]; B[2] = M.mul(hd, M.mul(M.trs(pv, Q.axis(1, 0, 0, -mo)), M.trs(V.mul(pv, -1), [0, 0, 0, 1])));
     e.tw = (e.tw || 0) + dt * (2.2 + Math.hypot(vf, vr) * 1.2); const tp = [0, -.62, .10]; B[3] = M.mul(bd, M.mul(M.trs(tp, Q.mul(Q.axis(0, 1, 0, Math.sin(e.tw) * .38), Q.axis(1, 0, 0, clamp(e.vel[1] * .06, -.5, .5) + Math.sin(e.tw * .7) * .1))), M.trs(V.mul(tp, -1), [0, 0, 0, 1])));
@@ -1050,6 +1065,10 @@ const Avatars = {
       const g = i ? 1 : -1, b = i ? 8 : 4, hp = i ? e.rh : e.lh, hq = (i ? e.rq : e.lq) || [0, 0, 0, 1], hx = Q.rot(hq, [1, 0, 0]), hyv = Q.rot(hq, [0, 1, 0]), hz = Q.rot(hq, [0, 0, 1]), S0 = M.pt(bd, [g * .165, -.265, .03]), W = V.mad(hp, hyv, .055 * s); let d = V.sub(W, S0), l = V.len(d) || .01; const k = Math.max(1, l / ((L1 + L2) * s * .995)), a = L1 * s * k, f = L2 * s * k; const u = V.mul(d, 1 / l), pole = V.add(V.add(V.mul(R, g * .75), V.mul(U, -.35)), V.mul(Z, .55)), ca = clamp((a * a + l * l - f * f) / (2 * a * l), -1, 1), pd = V.norm(V.mad(pole, u, -V.dot(pole, u))), E = V.add(S0, V.add(V.mul(u, a * ca), V.mul(pd, a * Math.sqrt(1 - ca * ca)))), nn = V.norm(V.cross(u, pd));
       const seg = (A, C, x, y0) => { const y = V.norm(V.sub(A, C)); x = V.norm(V.mad(x, y, -V.dot(x, y))); const z = V.cross(x, y), T = V.mad(A, y, -y0 * s * k); return M.basis(x, y, z, T, s, s * k, s); }; B[b] = seg(S0, E, nn, 0); B[b + 1] = seg(E, W, V.lerp(nn, hx, .55), -L1);
       const w = -L1 - L2, H = M.basis(hx, hyv, hz, V.mad(W, hyv, -w * s), s, s, s); B[b + 2] = H; const cu = (e.curl?.[i] || 0) * 1.35 + .12, q = [0, w - .088, 0]; B[b + 3] = M.mul(H, M.mul(M.trs(q, Q.axis(1, 0, 0, cu)), M.trs(V.mul(q, -1), [0, 0, 0, 1])));
+      // 指は1本ずつ曲がる: 1=親指 2=人さし指 4=中指
+      const mask = fingers(e, i), fs = e.fs ||= [[0, 0, 0], [0, 0, 0]], turn = (p, ax, an) => M.mul(H, M.mul(M.trs(p, Q.axis(ax[0], ax[1], ax[2], an)), M.trs(V.mul(p, -1), [0, 0, 0, 1])));
+      for (let n = 0; n < 3; n++) { fs[i][n] += ((mask >> n & 1) - fs[i][n]) * Math.min(1, (dt || .016) * 18); const c = fs[i][n], ax = n ? [1, 0, 0] : V.norm(V.cross([g * .65, -.7, -.25], [-g * .7, -.2, -.65])), at = n === 0 ? [g * .035, w - .025, -.006] : [g * (n === 1 ? .022 : -.027), w - .085, 0], mid = n === 0 ? [g * .065, w - .06, -.017] : [g * (n === 1 ? .026 : -.0315), w - (n === 1 ? .144 : .138), -.006];
+        const P = B[12 + i * 3 + n] = turn(at, ax, n ? .08 + c * 1.55 : c * .9); B[18 + i * 3 + n] = M.mul(P, M.mul(M.trs(mid, Q.axis(ax[0], ax[1], ax[2], n ? .08 + c * 1.75 : c * 1.1)), M.trs(V.mul(mid, -1), [0, 0, 0, 1]))); }
     }
   },
   // 自動で歩くキャラの手: 床に植えた手を、離れすぎたら前へ振り出す
@@ -1219,9 +1238,9 @@ const Net = {
   send(o) { if (this.ok() && this.ws.bufferedAmount < 90000) this.ws.send(JSON.stringify(o)); },
   raw(b, max = 14000) { if (this.ok() && this.ws.bufferedAmount < max) this.ws.send(b); },
   // 姿勢: 頭は3mm刻み、手は頭からの差、向きは8bit×4
-  encode(L) { const b = new DataView(new ArrayBuffer(L.length * 34)); let o = 0; const q = v => { for (let i = 0; i < 4; i++) b.setInt8(o++, clamp(Math.round((v?.[i] ?? (i === 3)) * 127), -127, 127)); }, p = (v, k) => { for (let i = 0; i < 3; i++) { b.setInt16(o, clamp(Math.round(v[i] * k), -32767, 32767)); o += 2; } }; for (const e of L) { b.setUint8(o++, e.id); b.setUint8(o++, (e.caught ? 1 : 0) | ((e.kind ?? -1) + 1) << 1 | (e.freeze ? 16 : 0)); p(e.head, 200); q(e.q); p(V.sub(e.lh, e.head), 6000); p(V.sub(e.rh, e.head), 6000); q(e.lq); q(e.rq); b.setUint8(o++, (clamp(e.curl?.[0] || 0, 0, 1) * 15 | 0) << 4 | (clamp(e.curl?.[1] || 0, 0, 1) * 15 | 0)); b.setUint8(o++, clamp(e.mouth || 0, 0, 1) * 255); } return new Uint8Array(b.buffer); },
+  encode(L) { const b = new DataView(new ArrayBuffer(L.length * 34)); let o = 0; const q = v => { for (let i = 0; i < 4; i++) b.setInt8(o++, clamp(Math.round((v?.[i] ?? (i === 3)) * 127), -127, 127)); }, p = (v, k) => { for (let i = 0; i < 3; i++) { b.setInt16(o, clamp(Math.round(v[i] * k), -32767, 32767)); o += 2; } }; for (const e of L) { b.setUint8(o++, e.id); b.setUint8(o++, (e.caught ? 1 : 0) | ((e.kind ?? -1) + 1) << 1 | (e.freeze ? 16 : 0)); p(e.head, 200); q(e.q); p(V.sub(e.lh, e.head), 6000); p(V.sub(e.rh, e.head), 6000); q(e.lq); q(e.rq); b.setUint8(o++, fingers(e, 0) << 4 | fingers(e, 1)); b.setUint8(o++, clamp(e.mouth || 0, 0, 1) * 255); } return new Uint8Array(b.buffer); },
   // 頭の位置は5mm刻みで±163mまで。k=300 は2.2までの古い録画
-  decode(u, hk = 200) { const d = new DataView(u.buffer, u.byteOffset, u.byteLength), L = []; for (let o = 0; o + 34 <= u.byteLength;) { const id = d.getUint8(o++), f = d.getUint8(o++), P = k => { const r = [0, 2, 4].map(i => d.getInt16(o + i) / k); o += 6; return r; }, G = () => { const r = [0, 1, 2, 3].map(i => d.getInt8(o + i) / 127), l = Math.hypot(...r) || 1; o += 4; return r.map(v => v / l); }; const head = P(hk), q = G(), lh = V.add(head, P(6000)), rh = V.add(head, P(6000)), lq = G(), rq = G(), c = d.getUint8(o++), m = d.getUint8(o++) / 255, kd = (f >> 1 & 7) - 1; L.push({ id, head, q, lh, rh, lq, rq, curl: [(c >> 4) / 15, (c & 15) / 15], mouth: m, caught: !!(f & 1), freeze: !!(f & 16), kind: kd < 0 || kd >= KINDS.length ? null : kd }); } return L; },
+  decode(u, hk = 200) { const d = new DataView(u.buffer, u.byteOffset, u.byteLength), L = []; for (let o = 0; o + 34 <= u.byteLength;) { const id = d.getUint8(o++), f = d.getUint8(o++), P = k => { const r = [0, 2, 4].map(i => d.getInt16(o + i) / k); o += 6; return r; }, G = () => { const r = [0, 1, 2, 3].map(i => d.getInt8(o + i) / 127), l = Math.hypot(...r) || 1; o += 4; return r.map(v => v / l); }; const head = P(hk), q = G(), lh = V.add(head, P(6000)), rh = V.add(head, P(6000)), lq = G(), rq = G(), c = d.getUint8(o++), m = d.getUint8(o++) / 255, kd = (f >> 1 & 7) - 1; L.push({ id, head, q, lh, rh, lq, rq, curl: [(c >> 4) & 6 ? 1 : 0, c & 6 ? 1 : 0], fm: [c >> 4 & 7, c & 7], mouth: m, caught: !!(f & 1), freeze: !!(f & 16), kind: kd < 0 || kd >= KINDS.length ? null : kd }); } return L; },
   // 動いていない人の分は省き、ときどきだけ送る。通し番号で、相手側が「届かなかった割合」を数えられる
   poses(L) { const now = performance.now(), S = []; for (const e of L) { const u = this.encode([e]); if (e.tx && now - e.txT < 600 && u.every((v, i) => v === e.tx[i])) continue; e.tx = u; e.txT = now; S.push(u); } if (!S.length) return; const b = new Uint8Array(S.length * 34 + 2); b[0] = 6; b[1] = this.seq = this.seq + 1 & 255; S.forEach((u, i) => b.set(u, i * 34 + 2)); this.raw(b.buffer, 5000); },
   // ── 回線の具合 0(速い)〜3(とても細い)。送る回数と声の細かさを自動で上げ下げする
@@ -1232,7 +1251,7 @@ const Net = {
     let w = this.loss; for (const [id, f] of this.far) if (now - f.t > 6000 || !this.ids.has(id)) this.far.delete(id); else w = Math.max(w, f.l); if (this.ws.bufferedAmount > 4000) w = Math.max(w, 30); if (w >= 6) this.setLv(this.lv + 1); else if (w <= 2) { if (++this.calm >= 6) this.setLv(this.lv - 1), this.calm = 0; } else this.calm = 0; },
   bin(d) {
     if (d.byteLength < 2) return; const from = d.getUint8(0), t = d.getUint8(1); if (!this.ids.has(from)) return; if (t > 1 && t < 5) { Voice.recv(from, d); return; } if (t !== 6 || d.byteLength < 3 || (d.byteLength - 3) % 34) return; this.count(from, d.getUint8(2)); const now = performance.now() / 1000;
-    for (const x of this.decode(new Uint8Array(d.buffer, d.byteOffset + 3, d.byteLength - 3))) { const id = x.id; if (id !== from && !(from === this.host && id >= 200)) continue; const e = Game.ents.get(id) || Game.ent(id, id >= 230 ? '' : '……', 0, 0); e.caught = x.caught; e.freeze = x.freeze; if (x.kind !== (e.kind ?? null)) Game.setKind(e, x.kind); e.curl = x.curl; if (id !== from) e.mouth = x.mouth; this.snap(e, x, now); }
+    for (const x of this.decode(new Uint8Array(d.buffer, d.byteOffset + 3, d.byteLength - 3))) { const id = x.id; if (id !== from && !(from === this.host && id >= 200)) continue; const e = Game.ents.get(id) || Game.ent(id, id >= 230 ? '' : '……', 0, 0); e.caught = x.caught; e.freeze = x.freeze; if (x.kind !== (e.kind ?? null)) Game.setKind(e, x.kind); e.curl = x.curl; e.fm = x.fm; if (id !== from) e.mouth = x.mouth; this.snap(e, x, now); }
     if (from === this.host) for (const id of [...Game.ents.keys()]) if (id >= 200 && now - (Game.ents.get(id).seenT ??= now) > 1.8) Game.drop(id);
   },
   snap(e, x, now) { const S = e.snaps ||= [], z = S[S.length - 1]; e.seenT = now; if (z) { const gap = now - z.t; if (gap < .45) { e.iv = mix(e.iv || .06, gap, .12); e.jt = mix(e.jt || 0, Math.abs(gap - e.iv), .1); } else S.push({ ...z, t: now - (e.iv || .06) }); } S.push({ t: now, head: x.head, q: x.q, lh: x.lh, rh: x.rh, lq: x.lq, rq: x.rq }); while (S.length > 12) S.shift(); if (e.snaps.length === 1) { const { t, ...r } = e.snaps[0]; Object.assign(e, r); } },
@@ -1405,7 +1424,7 @@ const Rep = {
     while (P.ei < c.ev.length && c.ev[P.ei][0] <= P.t) { const [, n, ...a] = c.ev[P.ei++]; if (!mute) Sound[n]?.(...a); if (n === 'dz') Dis.replay(a[0]); if (n === 'di') Dis.drops(a[0]); if (n === 'rip' && a[0]) Dis.blood(a[0], 26); if (n === 'gore' && a[0]) Gore.spawn(a[0], a[1], a[2], a[3] || 1); if (n === 'bomb' && a[0]) G.fx.push({ k: 'boom', p: a[0], t: 0 }); } if (!mute && Sound.ctx) this.talk((P.at0[P.i] + P.t) / 1000, P.pause);
     const F = c.fr; let i = F.findIndex(f => f[0] > P.t); const N = P.C[P.i + 1]; let a, b, t0, t1; if (i > 0) { a = F[i - 1]; b = F[i]; t0 = a[0]; t1 = b[0]; } else if (i < 0) { a = F[F.length - 1]; b = N ? N.fr[0] : a; t0 = a[0]; t1 = N ? c.d + b[0] : t0 + 1; } else { const O = P.C[P.i - 1]; b = F[0]; a = O ? O.fr[O.fr.length - 1] : b; t0 = O ? a[0] - O.d : 0; t1 = O ? b[0] : 1; } const k = clamp((P.t - t0) / Math.max(1, t1 - t0), 0, 1), see = new Set();
     { const x = a[1].find(q => q.id === 250), y = b[1].find(q => q.id === 250) || x; if (x) { const u = Cam.unpack(x), w = Cam.unpack(y), far = V.dist(u.p, w.p) > 2.5; P.cam = { p: far ? u.p : V.lerp(u.p, w.p, k), q: far ? u.q : Q.slerp(u.q, w.q, k), fov: mix(u.fov, w.fov, k), body: u.body }; } }
-    for (const x of a[1]) { const e = G.ents.get('r' + x.id), y = b[1].find(q => q.id === x.id) || x; if (!e) continue; see.add(e.id); const o = e.head, jump = V.dist(x.head, y.head) > 3; for (const n of ['head', 'lh', 'rh']) e[n] = jump ? x[n] : V.lerp(x[n], y[n], k); for (const n of ['q', 'lq', 'rq']) e[n] = jump ? x[n] : Q.slerp(x[n], y[n], k); e.curl = x.curl; e.mouth = mix(x.mouth, y.mouth, k); e.caught = x.caught; e.freeze = x.freeze; if (x.kind !== (e.kind ?? null)) { e.kind = x.kind; e.sc = x.kind == null ? 1 : x.id >= 230 ? KINDS[x.kind].s : Math.min(1.3, KINDS[x.kind].s); } if (dt) e.vel = V.lerp(e.vel, V.dist(o, e.head) > 2 ? [0, 0, 0] : V.mul(V.sub(e.head, o), 1 / dt), .25); } for (const e of G.all) if (e !== G.me) e.hide = !see.has(e.id);
+    for (const x of a[1]) { const e = G.ents.get('r' + x.id), y = b[1].find(q => q.id === x.id) || x; if (!e) continue; see.add(e.id); const o = e.head, jump = V.dist(x.head, y.head) > 3; for (const n of ['head', 'lh', 'rh']) e[n] = jump ? x[n] : V.lerp(x[n], y[n], k); for (const n of ['q', 'lq', 'rq']) e[n] = jump ? x[n] : Q.slerp(x[n], y[n], k); e.curl = x.curl; e.fm = x.fm; e.mouth = mix(x.mouth, y.mouth, k); e.caught = x.caught; e.freeze = x.freeze; if (x.kind !== (e.kind ?? null)) { e.kind = x.kind; e.sc = x.kind == null ? 1 : x.id >= 230 ? KINDS[x.kind].s : Math.min(1.3, KINDS[x.kind].s); } if (dt) e.vel = V.lerp(e.vel, V.dist(o, e.head) > 2 ? [0, 0, 0] : V.mul(V.sub(e.head, o), 1 / dt), .25); } for (const e of G.all) if (e !== G.me) e.hide = !see.has(e.id);
     for (const x of a[1]) if (x.id >= 1000) { const it = G.items.find(i => i.id === x.id - 1000), y = b[1].find(q => q.id === x.id); if (it && !it.by) it.p = y && V.dist(x.head, y.head) < 3 ? V.lerp(x.head, y.head, k) : x.head; }
     for (const it of G.items) if (it.by) { const e = G.ents.get(it.by); if (e) { const h = it.h ? e.rh : e.lh, q = it.h ? e.rq : e.lq; it.p = V.add(h, Q.rot(q, [0, -.05, -.06])); } } },
   // 再生の画質。画面より細かく描いてから縮めるので、ふちも模様もちらつかない。重い端末では自動で下げる
@@ -1829,7 +1848,7 @@ const Gore = {
   },
   // 骨の番号で、頭・胴・左腕・右腕に切り分ける。切り口には肉と骨をつける
   cut(R, v) {
-    const S = [[], [], [], []]; for (let i = 0; i < v.length; i += 48) { const b = v[i + 13]; S[b === 1 && v[i + 15] > 127 || b === 2 ? 0 : b >= 8 ? 3 : b >= 4 ? 2 : 1].push(i); }
+    const S = [[], [], [], []]; for (let i = 0; i < v.length; i += 48) { let b = v[i + 13]; if (b >= 12) b = (b - 12) % 6 < 3 ? 7 : 11; S[b === 1 && v[i + 15] > 127 || b === 2 ? 0 : b >= 8 ? 3 : b >= 4 ? 2 : 1].push(i); }
     const stump = [[0, -.155, .01, .07], [0, -.10, .035, .085], [0, .045, 0, .072], [0, .045, 0, .072]];
     return S.map((L, k) => { if (!L.length) return null; const o = []; for (const i of L) for (let j = 0; j < 48; j++) o.push(v[i + j]); const b = new Builder(), [x, y, z, r] = stump[k]; b.ell(x, y, z, r, r * .7, r, { tx: 'flesh', c: 0x9a1616, noise: .2, smooth: 1, sc: 5 }); b.tube([[x, y - .02, z], [x, y + (k ? .075 : -.085), z]], .02, 7, { c: 0xf0e6d0, smooth: 1 }); for (const B of b.buckets.values()) for (const q of B.v) o.push(q); const c = [0, 0, 0]; for (let i = 0; i < o.length; i += 16) for (let j = 0; j < 3; j++) c[j] += o[i + j]; const n = o.length / 16; for (let j = 0; j < 3; j++) c[j] /= n; for (let i = 0; i < o.length; i += 16) for (let j = 0; j < 3; j++) o[i + j] -= c[j]; const K = k > 1 ? [k > 2 ? .165 : -.165, -.265, .03] : [0, 0, 0]; return { ...R.mesh(Builder.pack(o).buf), long: k > 1, at: V.add(c, K) }; }).filter(Boolean);
   },
@@ -1853,7 +1872,7 @@ const Gore = {
     for (const s of this.stains) s.t += dt; this.stains = this.stains.filter(s => s.t < 50); for (const e of Game.ents.values()) if (e.bl > 0) { e.bl -= dt; if (Math.random() < dt * 22) this.drop(V.add(e.head, Q.rot(e.q, [(Math.random() - .5) * .12, -.13 * e.sc, -.14 * e.sc])), [0, -.3, 0]); }
   },
   draw(P, dyn, look, cam, head) {
-    if (!save.gore) return; for (const d of this.drops) R.part(d.p, d.s, 0x8e0a0a, 1, 0); for (const g of this.gibs) { const k = g.sc * Math.min(1, 16 - g.t); dyn.push({ mesh: g.m, m: M.trs(g.p, g.q, k), t1: g.t1, r: 1 }); }
+    if (!save.gore) return; for (const d of this.drops) R.part(d.p, d.s * .85, d.s > .024 ? 0x4a0204 : 0x720509, 1, 0); for (const g of this.gibs) { const k = g.sc * Math.min(1, 16 - g.t); dyn.push({ mesh: g.m, m: M.trs(g.p, g.q, k), t1: g.t1, r: 1 }); }
     for (const s of this.stains) if (V.dist(s.p, head) < 24) P.push({ tex: this.tex[s.k], m: s.m, a: Math.min(.95, (50 - s.t) / 8) * clamp(.25 + scene.dim * .75, 0, 1) });
   },
 };
@@ -2365,7 +2384,7 @@ const Dis = {
     let l = e.lost || 0; const u = this.pull.get(e.id) || e.half; if (u) l |= PART_BIT[u.part]; const donor = e.arm && e.arm.some(c => c != null && c !== e.tint); e.fullBones = null; if (!l && !donor) return;
     e.fullBones = e.bones.slice(); const zero = p => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, p[0], p[1], p[2], 1];
     if (l & 4) { const p = M.pt(e.fullBones[0], [0, -.13, .02]); e.bones[1] = zero(p); e.bones[2] = zero(p); }
-    for (const s of [0, 1]) { const c = e.arm?.[s]; if ((l & (s ? 2 : 1)) || (c != null && c !== e.tint)) { const p = M.pt(e.fullBones[0], [s ? .165 : -.165, -.265, .03]), b = s ? 8 : 4; for (let k = 0; k < 4; k++) e.bones[b + k] = zero(p); } }
+    for (const s of [0, 1]) { const c = e.arm?.[s]; if ((l & (s ? 2 : 1)) || (c != null && c !== e.tint)) { const p = M.pt(e.fullBones[0], [s ? .165 : -.165, -.265, .03]), b = s ? 8 : 4; for (let k = 0; k < 4; k++) e.bones[b + k] = zero(p); for (let k = 0; k < 3; k++) { e.bones[12 + s * 3 + k] = zero(p); e.bones[18 + s * 3 + k] = zero(p); } } }
   },
   donorArms(e, a) { if (!e.fullBones || !e.arm) return; let l = e.lost || 0; const u = this.pull.get(e.id) || e.half; if (u) l |= PART_BIT[u.part]; for (const s of [0, 1]) { const c = e.arm[s]; if (c == null || c === e.tint || (l & (s ? 2 : 1))) continue; const mesh = Avatars.mesh.uho.arm[s]; scene.avatars.push({ ...a, bones: e.fullBones.slice(), bodyM: mesh, full: [mesh], parts: [mesh], t1: rgb(TINTS[c] ?? TINTS[0]) }); } },
   init() {
@@ -2475,6 +2494,61 @@ ITEMS.knife = { n: 'ナイフ', v: 0 }; ITEMS['!jaw'] = { n: '顎', v: 0 }; ITEM
   // ロビーと遊びの場所にナイフを置く
   setInterval(() => { const G = Game, A = G.area; if (!started || !Net.isHost || Rep.play || !A || G.mode === 3 || G.items.some(i => i.k === 'knife')) return; const s = A.spawn; for (const [x, z] of [[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2], [1.2, 0], [0, 0]]) { const p = [s[0] + x, (A.ground ? A.gy(s[0] + x, s[2] + z) : s[1]) + .5, s[2] + z]; if (freeSpot(V.add(p, [0, .25, 0]))) { G.put('knife', p); break; } } }, 3000);
 }
+// ───────── 追加6: 指を1本ずつ、粘土の棒のように引きのばして引きちぎる ─────────
+for (let c = 0; c < TINTS.length; c++) ITEMS['!f' + c] = { n: '指', v: 0 };
+{
+  const W = -.70, KN = g => [[g * .035, W - .025, -.006], [g * .022, W - .085, 0], [-g * .027, W - .085, 0]], TIP = g => [[g * .095, W - .095, -.028], [g * .03, W - .2, -.012], [-g * .036, W - .19, -.012]];
+  const pulls = Dis.fpull = new Map(); let mesh = null, drag = null, vr = [null, null];
+  const ok = e => e && e.kind == null && !e.caught && e.bones?.length >= 24;
+  const gone = (e, f) => (e.fl || 0) >> f & 1 || e.lost & (f < 3 ? 1 : 2);
+  const hand = (e, f) => (e.fullBones || e.bones)[f < 3 ? 6 : 10];
+  const knuckle = (e, f) => M.pt(hand(e, f), KN(f < 3 ? -1 : 1)[f % 3]);
+  const tipOf = (e, f) => M.pt(hand(e, f), TIP(f < 3 ? -1 : 1)[f % 3]);
+  Dis.kinds.push('mf', 'mfr');
+  const on = Dis.on, heal = Dis.heal, hide = Dis.hideBones, draw = Dis.draw, xr = Dis.xr, step = Dis.step;
+  Dis.heal = function (e) { heal.call(this, e); e.fl = 0; for (let f = 0; f < 6; f++) pulls.delete(e.id + ':' + f); };
+  Dis.on = function (k, a, from) {
+    if (k !== 'mf' && k !== 'mfr') return on.call(this, k, a, from);
+    const G = Game, e = G.ents.get(a.id), f = a.f | 0; if (!e || e.kind != null || f < 0 || f > 5) return;
+    if (k === 'mfr') { if (from !== Net.host) return; e.fl = (e.fl || 0) & ~(1 << f); const i = G.items.findIndex(i => i.id === a.i); if (i >= 0) G.items.splice(i, 1); Sound.pick(e.head); return; }
+    if (e.caught || gone(e, f)) return; e.fl = (e.fl || 0) | 1 << f; pulls.delete(e.id + ':' + f);
+    const p = ok(e) ? tipOf(e, f) : [...e.head]; Sound.splat(p, 5); this.blood(p, 7); if (e === G.me && inXR()) XR.buzz(f < 3 ? 0 : 1, 1, 200);
+    if (Net.isHost) G.put('!f' + (e.tint | 0), p, { born: clock, v: [Math.random() - .5, .8, Math.random() - .5] });
+  };
+  Dis.hideBones = function (e) { hide.call(this, e); if (!save.gore || !ok(e)) return; for (let f = 0; f < 6; f++) if ((e.fl || 0) >> f & 1 || pulls.has(e.id + ':' + f)) { const p = knuckle(e, f); e.bones[12 + f] = e.bones[18 + f] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, p[0], p[1], p[2], 1]; } };
+  const finish = (u, e) => { pulls.delete(u.key); Game.act('mf', { id: e.id, f: u.f }); };
+  const start = (e, f) => { const key = e.id + ':' + f, u = { key, id: e.id, f, k: 0, tip: tipOf(e, f), held: 1 }; pulls.set(key, u); Sound.splat(u.tip, 2); return u; };
+  const stretch = (u, e, tip, k) => { u.tip = tip; if (k > .5 && u.k <= .5) Sound.splat(tip, 3); u.k = k; if (k >= 1) { finish(u, e); return true; } };
+  // VR: 空いた手で指先を握って引っぱる(自分の指も、ほかの人の指も)
+  Dis.xr = function (h, g) {
+    const G = Game, m = G.me, p = h ? m.rh : m.lh, u = vr[h];
+    if (u) { const e = G.ents.get(u.id); if (!g || !ok(e) || !pulls.has(u.key)) { u.held = 0; vr[h] = null; } else if (stretch(u, e, [...p], (V.dist(p, knuckle(e, u.f)) - .13) / .22)) { vr[h] = null; XR.buzz(h, 1, 200); } return true; }
+    if (g && !XR.gripWas[h] && !G.held(h) && !(m.lost & (h ? 2 : 1))) { let best = null, bd = .075; for (const e of G.players()) { if (!ok(e)) continue; for (let f = 0; f < 6; f++) { if (gone(e, f) || (e === m && (f < 3 ? 0 : 1) === h)) continue; const d = V.dist(p, tipOf(e, f)); if (d < bd) { bd = d; best = { e, f }; } } } if (best) { vr[h] = start(best.e, best.f); XR.buzz(h, .6, 60); return true; } }
+    return xr.call(this, h, g);
+  };
+  // 画面操作: 指先を指でつまんで引っぱる
+  const screen = p => { const m = Game.me, q = m.q, l = Q.rot([-q[0], -q[1], -q[2], q[3]], V.sub(p, m.head)); if (l[2] > -.05) return null; const c = document.getElementById('view').getBoundingClientRect(), t = Math.tan(.65); return [c.left + c.width / 2 * (1 + l[0] / -l[2] / (t * c.width / c.height)), c.top + c.height / 2 * (1 - l[1] / -l[2] / t)]; };
+  const opt = { capture: true, passive: false }, stop = e => { e.stopImmediatePropagation(); e.preventDefault(); };
+  addEventListener('touchstart', ev => { const m = Game.me; if (!started || Menu.open || drag || ev.target.id !== 'view' || !ok(m) || Game.isMon(m)) return; const t = ev.changedTouches[0]; let best = null, bd = 34; for (let f = 0; f < 6; f++) { if (gone(m, f)) continue; const s = screen(tipOf(m, f)); if (s) { const d = Math.hypot(s[0] - t.clientX, s[1] - t.clientY); if (d < bd) { bd = d; best = f; } } } if (best === null) return; stop(ev); drag = { u: start(m, best), tip: tipOf(m, best), i: t.identifier, x: t.clientX, y: t.clientY }; }, opt);
+  addEventListener('touchmove', ev => { if (!drag) return; for (const t of ev.changedTouches) if (t.identifier === drag.i) { stop(ev); const m = Game.me, dx = t.clientX - drag.x, dy = t.clientY - drag.y; if (stretch(drag.u, m, V.add(drag.tip, Q.rot(m.q, [dx * .002, -dy * .002, 0])), Math.hypot(dx, dy) / 110)) drag = null; return; } }, opt);
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, ev => { if (drag && [...ev.changedTouches].some(t => t.identifier === drag.i)) { ev.stopImmediatePropagation(); drag.u.held = 0; drag = null; } }, opt);
+  // 指を付け根に近づけると戻る
+  Dis.step = function (dt) { step.call(this, dt); const G = Game; if (!Net.isHost || Rep.play) return; for (const i of G.items) { if (i.k[0] !== '!' || i.k[1] !== 'f' || !i.by || clock - (i.born || 0) < 2) continue; for (const e of G.players()) { if (!ok(e)) continue; for (let f = 0; f < 6; f++) if ((e.fl || 0) >> f & 1 && V.dist(i.p, knuckle(e, f)) < .08) return G.act('mfr', { id: e.id, f, i: i.id }); } } };
+  Dis.draw = function (dyn) {
+    draw.call(this, dyn); if (!save.gore) return; const G = Game;
+    if (!mesh) { const mk = f => { const b = new Builder(); f(b); return b.meshes(R)[0]; }, clay = { c: TINT, tx: 'skin', smooth: 1, sc: 9 }, meat = { c: 0x8e1418, tx: 'flesh', smooth: 1, sc: 9 };
+      mesh = { rod: mk(b => b.tube([[0, 0, 0], [0, 1, 0]], .019, 8, clay)), neck: mk(b => b.tube([[0, 0, 0], [0, 1, 0]], .019, 8, meat)), end: mk(b => { b.ell(0, 0, 0, .019, .012, .019, meat); b.ell(.004, .014, 0, .01, .014, .01, meat); b.ell(-.003, .026, .002, .004, .012, .004, meat); }), finger: mk(b => { b.tube([[0, -.05, 0], [0, .045, 0]], .018, 8, clay); b.ell(0, .045, 0, .018, .02, .018, clay); b.ell(0, -.05, 0, .017, .011, .017, meat); b.ell(.003, -.064, 0, .008, .013, .008, meat); b.ell(-.002, -.076, .001, .003, .01, .003, meat); }) }; }
+    const seg = (m, a, c, w, t1) => { const d = V.sub(c, a), l = V.len(d); if (l < .004) return; const y = V.mul(d, 1 / l), x = V.norm(V.cross(y, Math.abs(y[1]) > .9 ? [1, 0, 0] : [0, 1, 0])); dyn.push({ mesh: m, m: M.basis(x, y, V.cross(x, y), a, w, l * 1.06, w), t1, r: l + .1 }); };
+    const end = (p, dir, t1) => { const y = V.norm(dir), x = V.norm(V.cross(y, Math.abs(y[1]) > .9 ? [1, 0, 0] : [0, 1, 0])); dyn.push({ mesh: mesh.end, m: M.basis(x, y, V.cross(x, y), p, 1, 1, 1), t1, r: .1 }); };
+    for (const e of G.players()) { if (!ok(e)) continue; const t1 = rgb(TINTS[e.tint] ?? TINTS[0]);
+      for (let f = 0; f < 6; f++) { const u = pulls.get(e.id + ':' + f); if ((e.fl || 0) >> f & 1) { if (!(e.lost & (f < 3 ? 1 : 2))) { const a = knuckle(e, f); end(a, V.sub(tipOf(e, f), a), t1); } continue; } if (!u) continue;
+        const a = knuckle(e, f), tip = u.held ? u.tip : V.add(a, [Math.sin(clock * 4 + f) * .012, -(.1 + u.k * .12), 0]), k = clamp(u.k, 0, 1), N = 12;
+        // 真ん中ほど細くくびれて、最後にぷつんと切れる
+        let prev = a; for (let n = 1; n <= N; n++) { const s = n / N, mid = Math.sin((s - .5 / N) * Math.PI), p = V.add(V.lerp(a, tip, s), [0, -mid * .025 * k, 0]); seg(mid > .75 && k > .4 ? mesh.neck : mesh.rod, prev, p, Math.max(.08, 1 - Math.pow(Math.max(0, mid), 2) * k * 1.05), t1); prev = p; } } }
+    for (const i of G.items) { if (i.k[0] !== '!' || i.k[1] !== 'f') continue; const by = i.by && G.ents.get(i.by); if (by) i.lq = [...((i.h ? by.rq : by.lq) || [0, 0, 0, 1])]; dyn.push({ mesh: mesh.finger, m: M.trs(i.p, i.lq || Q.axis(0, 0, 1, 1.57)), t1: rgb(TINTS[+i.k.slice(2)] ?? TINTS[0]), r: .15 }); }
+  };
+}
+
 // ───────── 追加3: 自分の腕は、ボタンなしで掴んで引っぱる / ナイフはなぞって切る ─────────
 {
   let fov = 1.3, drag = null; const persp = M.persp; M.persp = function (f, asp, n, far) { const c = document.getElementById('view'); if (c && Math.abs(asp - c.clientWidth / c.clientHeight) < .03) fov = f; return persp.call(this, f, asp, n, far); };
@@ -2798,7 +2872,7 @@ const Veil = {
   gone(e) { if (e.hide) return; e.hide = 1; e.snaps = []; e.vel = [0, 0, 0]; e.head = [0, -60, 0]; e.lh = [0, -60, 0]; e.rh = [0, -60, 0]; if (e.kind != null) Game.setKind(e, null); },
   take(d) {
     const n = (d.byteLength - 3) / 36; if (n % 1) return; const s = d.getUint8(2); if (this.rs !== undefined && (this.rs - s & 255) < 60 && clock - this.rt < 2) return; this.rs = s; this.rt = clock; Net.count(Net.host, s); const now = performance.now() / 1000, S = new Set();
-    for (let i = 0; i < n; i++) { const o = 3 + i * 36, id = d.getUint8(o), look = d.getUint8(o + 1), e = this.who(id, look); if (!e || e === Game.me) continue; const x = Net.decode(new Uint8Array(d.buffer, d.byteOffset + o + 2, 34))[0]; S.add(id); if (e.hide) { e.hide = 0; e.vp = null; e.snaps = []; } e.caught = Game.dead.has(id); if (x.kind !== (e.kind ?? null)) Game.setKind(e, x.kind); e.curl = x.curl; if (id >= 200 && id < 230) e.mouth = x.mouth; Net.snap(e, x, now); }
+    for (let i = 0; i < n; i++) { const o = 3 + i * 36, id = d.getUint8(o), look = d.getUint8(o + 1), e = this.who(id, look); if (!e || e === Game.me) continue; const x = Net.decode(new Uint8Array(d.buffer, d.byteOffset + o + 2, 34))[0]; S.add(id); if (e.hide) { e.hide = 0; e.vp = null; e.snaps = []; } e.caught = Game.dead.has(id); if (x.kind !== (e.kind ?? null)) Game.setKind(e, x.kind); e.curl = x.curl; e.fm = x.fm; if (id >= 200 && id < 230) e.mouth = x.mouth; Net.snap(e, x, now); }
     for (const e of Game.all) if (e !== Game.me && (e.id < 230 || e.id > 250) && !S.has(e.id)) this.gone(e);
   },
   voice(d) { if (d.byteLength < 10) return; const id = d.getUint8(2), e = this.who(id, d.getUint8(3)); if (!e || e === Game.me) return; const p = [4, 5, 6].map(i => d.getUint8(i)); e.vp = p[0] ? p.map(v => v * 2 - 60) : null; const u = new Uint8Array(d.byteLength - 6); u[0] = id; u.set(new Uint8Array(d.buffer, d.byteOffset + 7, d.byteLength - 7), 1); Voice.recv(id, new DataView(u.buffer)); },
@@ -2820,6 +2894,64 @@ const Veil = {
   // 終わったら、ふつうの通信にもどす
   const update = Game.update; Game.update = function (dt) { update.call(this, dt); const n = Veil.on; if (was && !n) Veil.reset(); was = n; };
   const vt = Voice.tick; Voice.tick = function (dt) { vt.call(this, dt); for (const [id, p] of this.peers) { const e = Game.ents.get(id); if (e?.hide && e.vp && p.pan) Sound.move(p.pan, e.vp); } };
+}
+</script>
+<script>
+'use strict';
+// とびら(ページ側)。APKがVRを直接開いたときだけ働く: window.uhoVR から頭と手の位置を受けとり、ブラウザーのWebXRと同じ形でゲームに渡す。
+// 1枚の絵に左右の目を並べて描き、いちばん下の帯に「どの向きで描いたか」の番号を白黒で書く(読む側は android/jni/door.c)
+const Door = {
+  STRIP: 8, CELL: 16, on: false,
+  init() {
+    const B = window.uhoVR; if (!B?.pose) return; this.on = true; const D = this, v3 = (a, i) => ({ x: a[i], y: a[i + 1], z: a[i + 2], w: 1 }), v4 = (a, i) => ({ x: a[i], y: a[i + 1], z: a[i + 2], w: a[i + 3] });
+    const T = (a, i) => ({ position: v3(a, i), orientation: v4(a, i + 3), matrix: M.trs([a[i], a[i + 1], a[i + 2]], [a[i + 3], a[i + 4], a[i + 5], a[i + 6]]) });
+    // 左右上下で角度のちがう視野から、遠近の行列を作る
+    const P = (a, i, n, f) => { const [l, r, u, d] = [0, 1, 2, 3].map(k => Math.tan(a[i + k])), m = new Float32Array(16); m[0] = 2 / (r - l); m[5] = 2 / (u - d); m[8] = (r + l) / (r - l); m[9] = (u + d) / (u - d); m[10] = -(f + n) / (f - n); m[11] = -1; m[14] = -2 * f * n / (f - n); return m; };
+    window.XRWebGLLayer = class { constructor(s, gl, o = {}) { this.framebuffer = null; this.fixedFoveation = 0; this.f = Math.min(1, o.framebufferScaleFactor || 1); const c = gl.canvas; c.width = Math.round(innerWidth * devicePixelRatio); c.height = Math.round(innerHeight * devicePixelRatio); this.w = c.width >> 1; this.h = c.height - D.STRIP; this.k = 16; } getViewport(v) { if (!v.i) this.k = Math.max(4, Math.min(16, Math.round(16 * this.f * D.s))); return { x: v.i * this.w, y: D.STRIP, width: Math.floor(this.w * this.k / 16), height: Math.floor(this.h * this.k / 16) }; } };
+    this.s = 1; const src = [0, 1].map(i => { const a = () => D.a, at = 24 + i * 21, btn = k => ({ get value() { return a()[at + k]; }, get pressed() { return a()[at + k] > .5; } }), h = i ? 'right' : 'left'; return { at, i, pad: { handedness: h, gripSpace: 'g' + i, gamepad: { buttons: [btn(8), btn(9), { value: 0, pressed: false }, btn(14), btn(12), btn(13)], get axes() { return [0, 0, a()[at + 10], -a()[at + 11]]; }, hapticActuators: [{ pulse(p, ms) { B.buzz(i, p, Math.round(ms)); } }] } }, hand: { handedness: h, hand: { get: n => ({ 'middle-finger-phalanx-proximal': at + 1, 'thumb-tip': at + 15, 'index-finger-tip': at + 18 })[n] } } }; });
+    const view = i => ({ i, eye: i ? 'right' : 'left', requestViewportScale(s) { D.s = s; }, get transform() { return T(D.a, 2 + i * 11); }, get projectionMatrix() { const r = D.ses.renderState; return P(D.a, 9 + i * 11, r.depthNear || .1, r.depthFar || 1000); } }), views = [view(0), view(1)];
+    const frame = { get session() { return D.ses; }, getViewerPose() { const a = D.a, t = T(a, 2); t.position = { x: (a[2] + a[13]) / 2, y: (a[3] + a[14]) / 2, z: (a[4] + a[15]) / 2, w: 1 }; return { transform: t, views }; }, getPose(s) { return { transform: T(D.a, 25 + s[1] * 21) }; }, getJointPose(j) { return { transform: (j - 24) % 21 === 1 ? T(D.a, j) : { position: v3(D.a, j) } }; } };
+    const xr = { isSessionSupported: async m => m === 'immersive-vr', async requestSession() {
+      const L = {}, s = D.ses = { visibilityState: 'visible', frameRate: 60, renderState: {}, get inputSources() { return src.filter(q => D.a[q.at]).map(q => D.a[q.at] === 2 ? q.hand : q.pad); }, updateRenderState(o) { Object.assign(this.renderState, o); }, requestReferenceSpace: async () => 'floor', addEventListener(k, f) { L[k] = f; }, async end() { if (D.ses !== s) return; D.ses = null; B.mode(false); L.end?.(); setTimeout(() => { const w = $('err').textContent; w ? B.fail(w) : B.exit(); }, 200); },
+        requestAnimationFrame(f) { const go = t => { if (D.ses !== s) return; const a = B.pose().split(',').map(Number); if (!a[0] || a[0] === D.a?.[0]) { requestAnimationFrame(go); return; } D.a = a; f(t, frame); D.tag(s.renderState.baseLayer, R.gl); }; requestAnimationFrame(go); } };
+      for (let i = 0; i < 100; i++) { D.a = B.pose().split(',').map(Number); if (D.a[0]) break; await new Promise(r => setTimeout(r, 50)); } if (!D.a[0]) throw new Error('頭の位置が届きません'); D.a[0] = 0; B.mode(true); return s; } };
+    Object.defineProperty(navigator, 'xr', { value: xr, configurable: true });
+  },
+  bits(id, k) { const c = (id ^ id >> 5 ^ k * 7 ^ 42) & 63; return 5 << 21 | id << 11 | k << 6 | c; },
+  tag(L, gl) {
+    const b = this.bits(this.a[0], L.k), S = this.STRIP, C = this.CELL; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, C * 24, S); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(1, 1, 1, 1);
+    for (let i = 0; i < 24; i++) if (b >> 23 - i & 1) { let n = 1; while (i + n < 24 && b >> 23 - i - n & 1) n++; gl.scissor(i * C, 0, n * C, S); gl.clear(gl.COLOR_BUFFER_BIT); i += n; } gl.disable(gl.SCISSOR_TEST); // 消す色は、描く側が毎回決めなおす
+  },
+  // 起動が終わったら、ボタンを待たずにVRへ。だめなら理由をアプリへ伝える(アプリがブラウザーで開きなおす)
+  async go() { if (!this.on) return; await XR.enter(); const s = XR.session; if (!s) uhoVR.fail($('err').textContent || '不明'); },
+};
+Door.init();
+</script>
+<script>
+'use strict';
+// ───────── 追加: 血は小さく落ちて、重なるほど血だまりが広がる / 血の見た目 ─────────
+{
+  const init = Gore.init, step = Gore.step;
+  Gore.init = function (R) { init.call(this, R); this.tex.length = 0;
+    for (let k = 0; k < 3; k++) { const c = Boards.cv(256, 256), x = c.getContext('2d'), r = Rng(53 + k * 29);
+      const blob = (cx, cy, q, wob) => { const pts = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.2832, d = q * (1 - wob / 2 + r() * wob); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; }); const mid = i => [(pts[i % 22][0] + pts[(i + 1) % 22][0]) / 2, (pts[i % 22][1] + pts[(i + 1) % 22][1]) / 2]; x.beginPath(); x.moveTo(...mid(0)); for (let i = 1; i <= 22; i++) x.quadraticCurveTo(...pts[i % 22], ...mid(i)); x.fill(); };
+      const g = x.createRadialGradient(128, 128, 6, 128, 128, 100); g.addColorStop(0, 'rgba(38,0,2,.98)'); g.addColorStop(.6, 'rgba(74,1,4,.97)'); g.addColorStop(.86, 'rgba(112,4,8,.94)'); g.addColorStop(1, 'rgba(60,0,3,.9)');
+      x.fillStyle = g; blob(128, 128, 82, .34); for (let i = 0; i < 7; i++) { const a = r() * 6.283; blob(128 + Math.cos(a) * 68, 128 + Math.sin(a) * 68, 14 + r() * 18, .3); }
+      // 飛び散ったしずく(尾を引く)
+      for (let i = 0; i < 55; i++) { const a = r() * 6.283, d = 88 + r() * 36, z = .8 + r() ** 3 * 6; x.fillStyle = `rgba(${70 + r() * 45 | 0},2,5,.92)`; x.beginPath(); x.ellipse(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, z * (1.2 + r()), z * .75, a, 0, 6.3); x.fill(); }
+      // ぬれたつや
+      x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 16; i++) { const X = 80 + r() * 80, Y = 75 + r() * 60, w = 2 + r() * 13; x.fillStyle = `rgba(255,${150 + r() * 80 | 0},${140 + r() * 70 | 0},${.07 + r() * .16})`; x.beginPath(); x.ellipse(X, Y, w, w * .28, -.5 + r() * .3, 0, 6.3); x.fill(); }
+      this.tex.push(R.texture(c)); } };
+  const place = s => { s.m = M.basis(s.u, V.cross(s.n, s.u), s.n, V.mad(s.o, s.n, -.035 + s.lift), s.s, s.s, 1); };
+  Gore.stain = function (p, n, size) {
+    const floor = n[1] > .8, max = floor ? 2.6 : .9;
+    // 同じ場所に垂れた血は、1つの血だまりにまとまって大きくなる
+    const old = this.stains.find(s => s.n && V.dot(s.n, n) > .9 && Math.abs(V.dot(V.sub(p, s.o), n)) < .06 && V.dist(p, s.o) < s.to * .4 + .12);
+    if (old) { old.to = Math.min(max, Math.hypot(old.to, size * .3 + .04)); old.t = 0; return; }
+    const u = V.norm(V.cross(Math.abs(n[1]) > .8 ? [Math.cos(p[0] * 9), 0, Math.sin(p[2] * 7 + p[0])] : [0, 1, 0], n)), s0 = .09 + Math.random() * .05;
+    const s = { o: [...p], p: [...p], n: [...n], u, s: s0, to: Math.min(max, Math.max(s0, size * .25)), lift: Math.random() * .004, t: 0, k: Math.random() * 3 | 0 }; place(s); this.stains.push(s);
+    while (this.stains.length > (R.isLow ? 18 : 56)) this.stains.shift(); };
+  Gore.step = function (dt) { step.call(this, dt); for (const s of this.stains) if (s.n && s.to - s.s > .002) { s.s += (s.to - s.s) * Math.min(1, dt * .7); place(s); } };
 }
 </script>
 <script>
@@ -2888,7 +3020,7 @@ const XR = {
       if (!p && s.targetRaySpace) p = f.getPose(s.targetRaySpace, this.space);
       if (p) { seen[i] = true; this.lost[i] = 0; this.handQ[i] = v4(p.transform.orientation); this.handsL[i] = V.add(v3(p.transform.position), Q.rot(this.handQ[i], off)); }
       if (g) { const val = k => g.buttons[k]?.value || (g.buttons[k]?.pressed ? 1 : 0); if (g.buttons.length > 2 || !s.hand) cu = Math.max(cu, val(0), val(1)); if (i === 0 && (g.buttons[12]?.pressed || g.buttons[7]?.pressed)) btn = true; if (i === 1 && g.buttons[5]?.pressed) rec = true; if (i === 1) sx = g.axes[2] ?? g.axes[0] ?? 0; else { this.lx = g.axes[2] ?? 0; this.ly = g.axes[3] ?? 0; } }
-      this.curl[i] = cu; this.grip[i] = this.grip[i] ? cu > .35 : cu > .6;
+      this.curl[i] = cu; (this.fm ||= [0, 0])[i] = g && g.buttons.length > 2 ? ([3, 4, 5].some(k => g.buttons[k]?.touched || g.buttons[k]?.pressed) ? 1 : 0) | ((g.buttons[0]?.value || 0) > .4 ? 2 : 0) | ((g.buttons[1]?.value || 0) > .4 ? 4 : 0) : cu > .5 ? 7 : 0; this.grip[i] = this.grip[i] ? cu > .35 : cu > .6;
     }
     // 見失った手は胸の前に戻す(古い位置に残すと地面をつかんだままになる)
     for (let i = 0; i < 2; i++) if (!seen[i] && (this.lost[i] += dt) > .4) this.handsL[i] = V.add(this.headL, Q.rot(Q.axis(0, 1, 0, Q.yaw(this.headQ)), [i ? .22 : -.22, -.3, -.3]));
@@ -3072,8 +3204,9 @@ async function boot() {
     body = new Body(World.lobby); Rep.hook(); Bot.init(); Game.init(save); if (!window.CLIP) { Adm.load().then(() => Ev.init()); Vip.load(); } bindInput(); applySettings(); Game.start(0, 1); $('load').hidden = true; $('go').hidden = false; Rep.refresh();
     $('play').onclick = () => { started = true; Sound.start(); $('title').hidden = true; if ($('mic').checked) Voice.start(); Game.say('ゲートのボタンを押して出発\n端末かメニューから、録画や部屋づくりもできる', 6); lockView(); }; $('vr').onclick = () => XR.enter();
     if (window.CLIP) { await Rep.refresh(); $('play').textContent = '録画を見る'; $('novr').textContent = `${CLIP.m.name}　${CLIP.m.mode}　${fmt(CLIP.m.sec ?? CLIP.m.n)}`; $('novr').hidden = false; const go = f => async () => { started = true; Sound.start(); $('title').hidden = true; Menu.open = false; Menu.dirty = true; await f(CLIP.m.id); }; $('play').onclick = go(id => { Cam.view = true; return Rep.open(id); }); $('mp4').hidden = false; $('mp4').onclick = go(id => Rec.save(id)); XR.raf = requestAnimationFrame(frame); return; }
-    const vrOK = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false); $('vr').hidden = !vrOK; $('novr').hidden = !!vrOK; if (vrOK) $('play').className = 'sec'; XR.raf = requestAnimationFrame(frame);
-  } catch (e) { console.error(e); $('load').textContent = '起動できませんでした: ' + e.message; }
+    if (location.hash.startsWith('#why=')) { let w = location.hash.slice(5); try { w = decodeURIComponent(w); } catch { } $('why').textContent = 'アプリの中で直接VRを開けませんでした。理由: ' + w; $('why').hidden = false; }
+    const vrOK = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false); $('vr').hidden = !vrOK; $('novr').hidden = !!vrOK; if (vrOK) $('play').className = 'sec'; XR.raf = requestAnimationFrame(frame); Door.go();
+  } catch (e) { console.error(e); $('load').textContent = '起動できませんでした: ' + e.message; window.uhoVR?.fail?.('起動: ' + e.message); }
 }
 addEventListener('DOMContentLoaded', boot);
 </script>
